@@ -1,0 +1,28 @@
+# Claves y secretos: nunca al repositorio
+.env
+.env.*
+*.key
+*.pem
+*.secret
+*api-key*
+*apikey*
+*token*
+*credential*
+*password*
+*contrasena*
+
+# Respaldos y datos
+respaldos/
+*respaldo*
+*backup*
+*.zip
+*.tar.gz
+*.db
+*.sqlite
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
