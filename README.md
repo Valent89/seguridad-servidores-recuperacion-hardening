@@ -1,18 +1,19 @@
-# Seguridad de servidores
+# Seguridad en servidores: recuperación y hardening
 
-Proyecto escolar en español, 100 % defensivo y autorizado: recuperación legítima de acceso a un servidor cuando el dueño olvidó usuario y contraseña tras formatear su computadora por un virus, endurecimiento (hardening) de Windows Server y solución del error de unidad de red Z: («ya se está utilizando el nombre del dispositivo local»).
+Proyecto en español sobre recuperación legítima de acceso y endurecimiento (hardening) de servidores Windows, con guía paso a paso.
 
 Ejemplo genérico en todo el material: `\\SERVIDOR\CARPETA`. Sin nombres reales, cuentas ni datos personales.
 
 ## Qué incluye
 
-- **GUIA.md**: documento completo con planteamiento, autorización, inventario, respaldo, recuperación oficial (administrador del dominio, consola física o proveedor), cambio de contraseñas, revisión de malware, hardening (actualizaciones, firewall, SMB, RDP, cuentas privilegiadas, MFA, auditoría), respaldos 3-2-1, monitoreo, respuesta a incidentes y checklist.
-- **Error de unidad Z:** paso a paso con `net use`, credenciales guardadas, DNS/SMB y permisos compartir + NTFS.
+- **GUIA.md**: documento completo con planteamiento, autorización, inventario, respaldo, recuperación y hardening.
+- **Error de unidad Z:** paso a paso con `net use`, credenciales guardadas, DNS/SMB y permisos compartidos/NTFS.
+- **[UNIDAD-RED-Z-ERROR-NOMBRE-DISPOSITIVO-LOCAL.md](UNIDAD-RED-Z-ERROR-NOMBRE-DISPOSITIVO-LOCAL.md)**: guía detallada con ejemplo de la vida real del error «ya se está utilizando el nombre del dispositivo local» en la unidad de red Z: (error de sistema 85), explicación simple, diagnóstico y solución en Windows CMD/PowerShell (`net use`, `net use Z: /delete /y`, reconexión a `\\SERVIDOR\CARPETA` con `/persistent:yes` y `Test-NetConnection` al puerto 445), equivalente en Linux (`smbclient`, `mount -t cifs`, `fstab` genérico y `ss`/`nc` al puerto 445), advertencia sobre herramientas tipo Helix/OpenSubst (nunca meter credenciales del trabajo) y recomendaciones de seguridad. Solo nombres genéricos, sin servidores reales ni credenciales.
 - **Diagramas** genéricos en `diagramas/`.
 
 ## Regla de oro
 
-Nada de bypass, cracking ni acceso sin permiso. Primero autorización escrita del dueño; la identidad se verifica por vías oficiales.
+Nada de bypass, cracking ni acceso sin permiso. Primero autorización escrita del dueño; la identidad y el acceso deben ser legítimos y auditables.
 
 ## Repositorios de apoyo
 
