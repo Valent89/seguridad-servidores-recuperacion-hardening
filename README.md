@@ -31,3 +31,15 @@ Herramientas OSINT solo para laboratorio autorizado, datos propios o con permiso
 ## Licencia
 
 MIT. Ver `LICENSE`.
+
+---
+
+## 🌾 Más herramientas gratis
+
+- [Sitio y serie de herramientas](https://valent89.github.io/)
+- [Perfil Valent89](https://github.com/Valent89)
+- [Manual Buddy](https://github.com/Valent89/manual-buddy-chat-gratis)
+- [OmniRoute + Open WebUI](https://github.com/Valent89/omniroute-openwebui-modelos-gratis)
+- [Seguridad en servidores](https://github.com/Valent89/seguridad-servidores-recuperacion-hardening)
+
+⭐ Si te sirve, deja una estrella y compártelo.
