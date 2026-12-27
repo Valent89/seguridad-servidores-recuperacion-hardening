@@ -127,7 +127,7 @@ Invoke-Revision 'Sistema' 'Arranque seguro (Secure Boot)' {
 
 # ---------- Protección ----------
 Invoke-Revision 'Protección' 'Antivirus Microsoft Defender' {
-    $mp = Get-MpComputerStatus
+    $mp = Get-MpComputerStatus -ErrorAction Stop
     if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) {
         if ($mp.AntivirusSignatureAge -gt 3) {
             Add-Resultado 'Protección' 'Antivirus Microsoft Defender' 'ATENCION' "Activo, firmas con $($mp.AntivirusSignatureAge) días." 'Ejecuta Update-MpSignature.'
@@ -140,32 +140,32 @@ Invoke-Revision 'Protección' 'Antivirus Microsoft Defender' {
 }
 
 Invoke-Revision 'Protección' 'Firewall de Windows' {
-    $apagados = @(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { "$($_.Enabled)" -ne 'True' })
+    $apagados = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | Where-Object { "$($_.Enabled)" -ne 'True' })
     if ($apagados.Count -eq 0) { Add-Resultado 'Protección' 'Firewall de Windows' 'OK' 'Activo en todos los perfiles.' }
     else { Add-Resultado 'Protección' 'Firewall de Windows' 'FALLA' "Apagado en: $(($apagados | ForEach-Object { $_.Name }) -join ', ')." 'Set-NetFirewallProfile -All -Enabled True (revisa antes las reglas que necesitas).' }
 }
 
 Invoke-Revision 'Protección' 'Cifrado de disco (BitLocker)' {
-    $vol = Get-BitLockerVolume -MountPoint $env:SystemDrive
+    $vol = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
     if ("$($vol.ProtectionStatus)" -eq 'On') { Add-Resultado 'Protección' 'Cifrado de disco (BitLocker)' 'OK' 'El disco del sistema está protegido.' 'Confirma que la clave de recuperación esté guardada fuera del equipo.' }
     else { Add-Resultado 'Protección' 'Cifrado de disco (BitLocker)' 'ATENCION' 'El disco del sistema no está protegido.' 'Valora activar BitLocker y guarda la clave de recuperación antes.' }
 }
 
 # ---------- Carpetas compartidas ----------
 Invoke-Revision 'Red y carpetas' 'Protocolo antiguo SMBv1' {
-    $smb = Get-SmbServerConfiguration
+    $smb = Get-SmbServerConfiguration -ErrorAction Stop
     if ($smb.EnableSMB1Protocol) { Add-Resultado 'Red y carpetas' 'Protocolo antiguo SMBv1' 'FALLA' 'SMBv1 está activado.' 'Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force (prueba antes si hay escáneres o equipos viejos).' }
     else { Add-Resultado 'Red y carpetas' 'Protocolo antiguo SMBv1' 'OK' 'Desactivado.' }
 }
 
 Invoke-Revision 'Red y carpetas' 'Firma SMB obligatoria (servidor)' {
-    $smb = Get-SmbServerConfiguration
+    $smb = Get-SmbServerConfiguration -ErrorAction Stop
     if ($smb.RequireSecuritySignature) { Add-Resultado 'Red y carpetas' 'Firma SMB obligatoria (servidor)' 'OK' 'Se exige firma.' }
     else { Add-Resultado 'Red y carpetas' 'Firma SMB obligatoria (servidor)' 'ATENCION' 'No se exige firma.' 'Set-SmbServerConfiguration -RequireSecuritySignature $true -Force (prueba con NAS y equipos viejos).' }
 }
 
 Invoke-Revision 'Red y carpetas' 'Acceso de invitado a otros equipos' {
-    $cliente = Get-SmbClientConfiguration
+    $cliente = Get-SmbClientConfiguration -ErrorAction Stop
     if ($null -eq $cliente.EnableInsecureGuestLogons) { throw 'Esta versión de Windows no informa este valor.' }
     if ($cliente.EnableInsecureGuestLogons) { Add-Resultado 'Red y carpetas' 'Acceso de invitado a otros equipos' 'FALLA' 'Este equipo permite conectarse como invitado sin contraseña.' 'Set-SmbClientConfiguration -EnableInsecureGuestLogons $false -Force' }
     else { Add-Resultado 'Red y carpetas' 'Acceso de invitado a otros equipos' 'OK' 'Bloqueado.' }
@@ -177,12 +177,12 @@ Invoke-Revision 'Red y carpetas' 'Permisos de carpetas compartidas' {
         $sid = New-Object Security.Principal.SecurityIdentifier('S-1-1-0')
         $todos += $sid.Translate([Security.Principal.NTAccount]).Value
     } catch { }
-    $compartidas = @(Get-SmbShare | Where-Object { -not $_.Special })
+    $compartidas = @(Get-SmbShare -ErrorAction Stop | Where-Object { -not $_.Special })
     $abiertas = @()
     $raices = @()
     foreach ($c in $compartidas) {
         if ($c.Path -match '^[A-Za-z]:\\?$') { $raices += $c.Name }
-        $acceso = @(Get-SmbShareAccess -Name $c.Name | Where-Object {
+        $acceso = @(Get-SmbShareAccess -Name $c.Name -ErrorAction Stop | Where-Object {
             ($todos -contains $_.AccountName) -and ("$($_.AccessControlType)" -eq 'Allow') -and ("$($_.AccessRight)" -ne 'Read')
         })
         if ($acceso.Count -gt 0) { $abiertas += $c.Name }
@@ -264,6 +264,8 @@ Invoke-Revision 'Cuentas' 'Control de cuentas de usuario (UAC)' {
 Invoke-Revision 'Cuentas' 'Contraseñas en memoria (WDigest)' {
     $v = Get-ValorRegistro 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest' 'UseLogonCredential'
     if ($v -eq 1) { Add-Resultado 'Cuentas' 'Contraseñas en memoria (WDigest)' 'FALLA' 'WDigest guarda contraseñas legibles en memoria. Suele activarlo un atacante.' 'Pon UseLogonCredential en 0 e investiga quién lo cambió.' }
+    elseif ($null -eq $v -and -not $os) { throw 'No pude saber la versión de Windows para interpretar este valor.' }
+    elseif ($null -eq $v -and [int]$os.BuildNumber -lt 9600) { Add-Resultado 'Cuentas' 'Contraseñas en memoria (WDigest)' 'ATENCION' 'En esta versión antigua de Windows, WDigest viene activado si no se configura.' 'Instala la actualización KB2871997 y pon UseLogonCredential en 0.' }
     else { Add-Resultado 'Cuentas' 'Contraseñas en memoria (WDigest)' 'OK' 'No se guardan en texto legible.' }
 }
 
@@ -286,7 +288,7 @@ function Get-CuentaEventos {
 Invoke-Revision 'Vigilancia' 'Inicios de sesión fallidos (24 h)' {
     if (-not $esAdmin) { throw 'El registro de seguridad solo se lee como administrador.' }
     $n = Get-CuentaEventos @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddDays(-1) }
-    $estado = 'OK'; if ($n -gt 20) { $estado = 'ATENCION' }
+    $estado = 'INFO'; if ($n -gt 20) { $estado = 'ATENCION' } elseif ($n -gt 0) { $estado = 'OK' }
     Add-Resultado 'Vigilancia' 'Inicios de sesión fallidos (24 h)' $estado "$n evento(s) 4625 (máximo contado: 1000). Con la auditoría de inicio de sesión apagada siempre sale 0." 'Si son muchos, revisa desde qué equipo y contra qué cuenta.'
 }
 
@@ -303,7 +305,7 @@ Invoke-Revision 'Vigilancia' 'Servicios instalados recientemente (30 días)' {
 }
 
 Invoke-Revision 'Vigilancia' 'Tareas programadas que no son de Microsoft' {
-    $tareas = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and "$($_.State)" -ne 'Disabled' })
+    $tareas = @(Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and "$($_.State)" -ne 'Disabled' })
     $nombres = ($tareas | Select-Object -First 25 | ForEach-Object { $_.TaskName }) -join ', '
     Add-Resultado 'Vigilancia' 'Tareas programadas que no son de Microsoft' 'INFO' "$($tareas.Count): $nombres" 'Después de un incidente, revisa cada una.'
 }

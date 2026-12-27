@@ -32,7 +32,7 @@ $destino = "$Ruta"
 function Confirm-Paso {
     param([string]$Pregunta)
     $r = Read-Host "$Pregunta (S/N)"
-    return ($r -match '^\s*[sS]')
+    return ($r -match '^\s*(s|si|sí)\s*$')
 }
 
 try {
