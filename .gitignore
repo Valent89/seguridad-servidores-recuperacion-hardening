@@ -26,3 +26,11 @@ Thumbs.db
 .vscode/
 .idea/
 __pycache__/
+
+# Informes generados por scripts/Revisar-Servidor.ps1 (contienen datos del equipo)
+Revision-*.html
+
+# La documentación sí se publica aunque su nombre coincida con las reglas de arriba
+!docs/*.md
+!plantillas/*.md
+!plantillas/inventario.csv

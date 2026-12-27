@@ -1,0 +1,2 @@
+﻿Equipo,Función,Versión de Windows,Dominio o grupo,IP,Carpetas compartidas,Quién las usa,Último respaldo,Restauración probada,Responsable,Notas
+SERVIDOR,Archivos,Windows Server 2022,Grupo de trabajo,192.0.2.10,CARPETA,Área administrativa,2027-01-05,No,Nombre del responsable,Ejemplo: borrar esta fila
